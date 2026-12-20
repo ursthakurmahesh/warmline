@@ -1,0 +1,126 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Warmline - winter welfare-check triage for volunteer street teams
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 20
+    MemorySize: 512
+    Architectures: [x86_64]
+    Environment:
+      Variables:
+        WARM_LINE_TABLE_PREFIX: warmline
+        ESCALATION_TOPIC_ARN: !Ref EscalationTopic
+
+Resources:
+  HouseholdsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: warmline-households
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: household_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: household_id
+          KeyType: HASH
+
+  CheckinsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: warmline-checkins
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: household_id
+          AttributeType: S
+        - AttributeName: checkin_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: household_id
+          KeyType: HASH
+        - AttributeName: checkin_id
+          KeyType: RANGE
+
+  EscalationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: warmline-escalations
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: household_id
+          AttributeType: S
+        - AttributeName: escalation_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: household_id
+          KeyType: HASH
+        - AttributeName: escalation_id
+          KeyType: RANGE
+
+  WarmlineHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Description: Warmline HTTP API
+
+  EscalationTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Warmline escalations
+      TopicName: warmline-escalations
+
+  WarmlineApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: warmline-api
+      CodeUri: .
+      Handler: warmline.lambda_api.handler
+      Description: HTTP API for check-ins, scoring and the street view
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref HouseholdsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CheckinsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EscalationsTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt EscalationTopic.TopicName
+      Events:
+        CatchAll:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WarmlineHttpApi
+            Path: /{proxy+}
+            Method: ANY
+
+  NightlySweepFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: warmline-nightly-sweep
+      CodeUri: .
+      Handler: warmline.sweep.handler
+      Description: EventBridge sweep - escalate households that have gone quiet
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref HouseholdsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CheckinsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EscalationsTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt EscalationTopic.TopicName
+      Events:
+        NightlySweep:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 16 * * ? *)
+            Description: 21:30 IST every evening, after the volunteers finish their round
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the Warmline API
+    Value: !Sub "https://${WarmlineHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  CheckinsTableName:
+    Value: !Ref CheckinsTable
+  EscalationTopicArn:
+    Value: !Ref EscalationTopic
