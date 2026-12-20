@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Warmline - winter welfare checks</title>
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="mark">&#10052;</div>
+    <div>
+      <div class="brand-name">Warmline</div>
+      <div class="brand-sub">Winter welfare checks for a volunteer street team</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="aws-pill" id="aws-pill"><span class="dot"></span> Amazon DynamoDB Local &middot; us-east-1 &middot; <span id="aws-table-count">3</span> tables</div>
+    <button class="ghost" id="reset-btn" data-testid="reset">Reset demo data</button>
+  </div>
+</header>
+
+<main>
+  <section class="grid-2">
+    <div class="card form-card">
+      <div class="card-head">
+        <h2>New check-in</h2>
+        <span class="hint">Sixty seconds at the door</span>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span>Household</span>
+          <select id="household" data-testid="household"></select>
+        </label>
+        <label class="field">
+          <span>Volunteer</span>
+          <input id="volunteer" data-testid="volunteer" value="Ravi Kumar" />
+        </label>
+      </div>
+
+      <div class="fields">
+        <label class="field">
+          <span>Heating tonight</span>
+          <select id="heating" data-testid="heating">
+            <option value="electric">Electric heater</option>
+            <option value="gas">Gas heater</option>
+            <option value="bukhari_coal">Bukhari (coal)</option>
+            <option value="blanket_only">Blankets only</option>
+            <option value="none">No heating</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Room temperature (&deg;C)</span>
+          <input id="room_temp_c" data-testid="room_temp_c" type="number" min="0" max="40" step="1" placeholder="e.g. 14" />
+        </label>
+        <label class="field">
+          <span>Temperature read how</span>
+          <select id="temp_source" data-testid="temp_source">
+            <option value="measured">Thermometer</option>
+            <option value="reported">By feel / reported</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Who answered</span>
+          <select id="answered_by" data-testid="answered_by">
+            <option value="resident">The resident</option>
+            <option value="neighbour">A neighbour</option>
+            <option value="no_answer">Nobody</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Eaten today</span>
+          <select id="food_today" data-testid="food_today">
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+            <option value="unknown">Not known</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Medicines today</span>
+          <select id="meds_taken" data-testid="meds_taken">
+            <option value="yes">Taken</option>
+            <option value="no">Not taken</option>
+            <option value="not_prescribed">None prescribed</option>
+            <option value="unknown">Not known</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Mobility</span>
+          <select id="mobility" data-testid="mobility">
+            <option value="independent">Moves on their own</option>
+            <option value="needs_help">Needs help</option>
+            <option value="bedbound">Bedbound</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Last seen in person (days)</span>
+          <input id="last_seen_days" data-testid="last_seen_days" type="number" min="0" max="30" step="1" value="0" />
+        </label>
+        <label class="field">
+          <span>Power off today (hours)</span>
+          <input id="power_hours_off" data-testid="power_hours_off" type="number" min="0" max="24" step="1" value="0" />
+        </label>
+        <label class="field">
+          <span>Alone overnight</span>
+          <select id="alone" data-testid="alone">
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        </label>
+      </div>
+
+      <button class="primary" id="submit-btn" data-testid="submit">Send check-in</button>
+      <div class="form-foot">Every check-in is written to DynamoDB before the decision is shown.</div>
+    </div>
+
+    <div class="card result-card" id="result" data-testid="result">
+      <div class="empty">
+        <div class="empty-mark">&#10052;</div>
+        <h3>No check-in yet</h3>
+        <p>Pick a household, answer what you saw at the door, and Warmline returns a risk band, a confidence score and the decision it supports.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Street tonight</h2>
+      <div class="head-actions">
+        <span class="hint" id="sweep-note">Silence is a signal: three days without a verified contact re-opens a household.</span>
+        <button class="ghost" id="sweep-btn" data-testid="sweep">Run nightly sweep</button>
+      </div>
+    </div>
+    <table class="households" id="households" data-testid="households">
+      <thead>
+        <tr><th>Household</th><th>Age</th><th>Area</th><th>Last check-in</th><th>Quiet</th><th>Band</th><th>Decision</th><th>Status</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="card aws-card">
+    <div class="card-head">
+      <h2>Amazon DynamoDB</h2>
+      <span class="hint" id="aws-endpoint">endpoint http://localhost:8000 &middot; three live tables</span>
+    </div>
+    <div class="aws-tables" id="aws-tables" data-testid="aws-tables"></div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
