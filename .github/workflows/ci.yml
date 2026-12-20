@@ -1,0 +1,29 @@
+name: warmline-ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Start Amazon DynamoDB Local
+        run: |
+          curl -sL -o ddb.tar.gz https://d1ni2b6xgvw0s0.cloudfront.net/v2.x/dynamodb_local_latest.tar.gz
+          mkdir -p ddb && tar xzf ddb.tar.gz -C ddb
+          (cd ddb && nohup java -Djava.library.path=./DynamoDBLocal_lib -jar DynamoDBLocal.jar -inMemory -port 8000 >/tmp/ddb.log 2>&1 &)
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:8000/ && break; sleep 1; done
+      - name: Run tests against DynamoDB Local
+        run: python -m pytest tests -q
+        env:
+          WARM_LINE_ENDPOINT: http://localhost:8000
+      - name: Validate the SAM template
+        run: |
+          pip install aws-sam-cli
+          sam validate --lint --template template.yaml
