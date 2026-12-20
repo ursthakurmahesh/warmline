@@ -27,8 +27,6 @@ first-hand. Everything else escalates with the questions the volunteer still has
         EventBridge (21:30 IST) ──▶ Lambda sweep ──▶ "silence is a signal"
 ```
 
-![An urgent check-in: risk 60, confidence 0.97, visit tonight](docs/screenshot-urgent.png)
-
 ## The hard part
 
 Two mistakes do not cost the same. Clearing someone who is in danger can cost a life; sending a
@@ -50,8 +48,6 @@ from a neighbour, and how long it has been since someone actually saw the person
 
 The nightly sweep adds the fourth rule: a household that has gone quiet is not a household that is
 fine. Three days without a verified contact re-opens it, five days makes it urgent.
-
-![A low-risk household that still cannot be cleared on second-hand data](docs/screenshot-thin-data.png)
 
 ## Where AWS fits
 
